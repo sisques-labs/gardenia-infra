@@ -1,0 +1,19 @@
+{{- if .Values.rustfs.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "gardenia.rustfs.serviceName" . }}
+  labels:
+    {{- include "gardenia.labels" . | nindent 4 }}
+    {{- include "gardenia.selectorLabels" (dict "root" . "component" "rustfs") | nindent 4 }}
+spec:
+  selector:
+    {{- include "gardenia.selectorLabels" (dict "root" . "component" "rustfs") | nindent 4 }}
+  ports:
+    - name: s3-api
+      port: {{ .Values.rustfs.apiPort }}
+      targetPort: s3-api
+    - name: console
+      port: {{ .Values.rustfs.consolePort }}
+      targetPort: console
+{{- end }}

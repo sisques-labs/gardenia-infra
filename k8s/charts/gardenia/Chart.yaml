@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gardenia
+description: Gardenia API + web, self-hosted on k3s (Postgres via CloudNativePG, object storage via RustFS, both backed by NFS on the NAS)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

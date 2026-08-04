@@ -1,0 +1,30 @@
+environment: develop
+
+api:
+  image:
+    tag: alpha
+  replicaCount: 1
+  env:
+    LOG_LEVEL: debug
+    SENTRY_ENVIRONMENT: develop
+    QR_BASE_URL: https://develop.gardenia.example.com
+    FRONTEND_URL: https://develop.gardenia.example.com
+    CORS_ORIGINS: https://develop.gardenia.example.com
+  ingress:
+    host: api.develop.gardenia.example.com
+
+web:
+  image:
+    tag: alpha
+  replicaCount: 1
+  ingress:
+    host: develop.gardenia.example.com
+
+postgres:
+  instances: 1
+  storage:
+    size: 5Gi
+
+rustfs:
+  storage:
+    size: 5Gi

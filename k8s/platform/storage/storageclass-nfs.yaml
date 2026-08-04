@@ -1,0 +1,23 @@
+# Cluster-wide, applied once. Requires csi-driver-nfs installed first (see ../README.md).
+#
+# `subDir` templating means every PVC in the cluster gets its own folder under the NFS
+# share, named after its namespace + PVC name — so develop/staging/production and every
+# component (postgres, rustfs) land in separate, obviously-named directories on the NAS
+# without needing a StorageClass per environment.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nfs-csi
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: 192.168.0.111
+  # QNAP export path placeholder — replace with the real NFS share path (Control Panel >
+  # Shared Folders > [share] > NFS Permissions on the QNAP). Re-apply this file after editing.
+  share: /k8s-data
+  subDir: ${pvc.metadata.namespace}-${pvc.metadata.name}
+# Retain (not Delete): if a PVC is removed, the data stays on the NAS until you manually
+# clean it up. Safer default for a self-hosted single NAS backing real data.
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+mountOptions:
+  - nfsvers=4.1

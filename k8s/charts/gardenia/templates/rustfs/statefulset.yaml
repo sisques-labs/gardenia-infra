@@ -1,0 +1,77 @@
+{{- if .Values.rustfs.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "gardenia.rustfs.serviceName" . }}
+  labels:
+    {{- include "gardenia.labels" . | nindent 4 }}
+    {{- include "gardenia.selectorLabels" (dict "root" . "component" "rustfs") | nindent 4 }}
+spec:
+  # StatefulSets always terminate the old pod before creating its replacement (unlike
+  # Deployments), so with replicas=1 there's never two RustFS processes touching /data at once.
+  updateStrategy:
+    type: RollingUpdate
+  podManagementPolicy: OrderedReady
+  serviceName: {{ include "gardenia.rustfs.serviceName" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "gardenia.selectorLabels" (dict "root" . "component" "rustfs") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gardenia.labels" . | nindent 8 }}
+        {{- include "gardenia.selectorLabels" (dict "root" . "component" "rustfs") | nindent 8 }}
+    spec:
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: rustfs
+          image: "{{ .Values.rustfs.image.repository }}:{{ .Values.rustfs.image.tag }}"
+          imagePullPolicy: {{ .Values.rustfs.image.pullPolicy }}
+          ports:
+            - name: s3-api
+              containerPort: {{ .Values.rustfs.apiPort }}
+            - name: console
+              containerPort: {{ .Values.rustfs.consolePort }}
+          env:
+            - name: RUSTFS_VOLUMES
+              value: /data
+            - name: RUSTFS_ADDRESS
+              value: {{ printf "0.0.0.0:%d" (int .Values.rustfs.apiPort) }}
+            - name: RUSTFS_CONSOLE_ADDRESS
+              value: {{ printf "0.0.0.0:%d" (int .Values.rustfs.consolePort) }}
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "true"
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rustfs.existingSecret }}
+                  key: access-key
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rustfs.existingSecret }}
+                  key: secret-key
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: logs
+              mountPath: /logs
+          resources:
+            {{- toYaml .Values.rustfs.resources | nindent 12 }}
+      volumes:
+        - name: logs
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.rustfs.storage.storageClassName }}
+        resources:
+          requests:
+            storage: {{ .Values.rustfs.storage.size }}
+{{- end }}

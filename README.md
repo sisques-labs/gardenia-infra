@@ -41,13 +41,17 @@ docker compose -f docker-compose.alpha.yml --env-file .env.alpha down -v   # als
 
 The API runtime image must ship production `node_modules` (Nest webpack keeps packages like `@nestjs/core` external). If `sisqueslabs/gardenia-api:alpha` crashes with `Cannot find module '@nestjs/core'`, publish a new alpha build from an updated [gardenia-api Dockerfile](https://github.com/sisques-labs/gardenia-api/blob/main/Dockerfile).
 
-## AWS (Terraform)
+## Kubernetes (self-hosted k3s)
 
-Deploys **RDS** (PostgreSQL), **S3** (assets), and **EC2** running API + web via `docker-compose.ec2.yml` (no containerized Postgres).
+Runs API + web on a self-hosted k3s cluster, with Postgres (CloudNativePG) and object
+storage (RustFS) also in-cluster but persisting data to a NAS over NFS. Replaces the old
+EC2/Terraform AWS stack.
 
-| File | Purpose |
+| Path | Purpose |
 | ---- | ------- |
-| `terraform/` | VPC, security groups, RDS, S3, EC2, Elastic IP |
-| `docker-compose.ec2.yml` | API + web for the EC2 host |
+| `k8s/platform/` | Cluster-wide prerequisites, install once: csi-driver-nfs, cert-manager, CloudNativePG operator |
+| `k8s/charts/gardenia/` | Helm chart, one release per environment (`develop`/`staging`/`production`) |
 
-See [terraform/README.md](./terraform/README.md) for `terraform init` / `apply` and outputs (`web_url`, `api_url`, credentials).
+See [k8s/README.md](./k8s/README.md) for the architecture overview, then
+[k8s/platform/README.md](./k8s/platform/README.md) and
+[k8s/charts/gardenia/README.md](./k8s/charts/gardenia/README.md) to deploy.

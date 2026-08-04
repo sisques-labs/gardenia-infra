@@ -1,0 +1,163 @@
+# Default values for the gardenia chart.
+# Override per environment with values-develop.yaml / values-staging.yaml / values-production.yaml:
+#   helm upgrade --install gardenia . -n develop -f values.yaml -f values-develop.yaml
+
+environment: develop
+
+# ---------------------------------------------------------------------------
+# API (gardenia-api — NestJS)
+# ---------------------------------------------------------------------------
+api:
+  image:
+    repository: sisqueslabs/gardenia-api
+    tag: alpha
+    pullPolicy: IfNotPresent
+  port: 3000
+  replicaCount: 1
+
+  # Must exist in the release namespace before `helm install` — see
+  # k8s/charts/gardenia/secrets/api-secret.example.yaml for the keys it must contain.
+  existingSecret: gardenia-api-secrets
+
+  # Non-secret runtime config. Anything sensitive goes in existingSecret instead.
+  env:
+    NODE_ENV: production
+    LOG_LEVEL: info
+    DATABASE_DRIVER: postgres
+    DATABASE_PORT: "5432"
+    DATABASE_DATABASE: gardenia_db
+    DATABASE_SYNCHRONIZE: "false"
+    # Default TypeORM migration-on-boot behaviour (see chart README's "Migrations" section
+    # for why this stays on the Deployment instead of a separate Job/hook).
+    DATABASE_MIGRATIONS_RUN: "true"
+    JWT_EXPIRES_IN: 7d
+    REFRESH_TOKEN_TTL_DAYS: "30"
+    REFRESH_COOKIE_NAME: refresh_token
+    KAFKA_ENABLED: "false"
+    FILES_STORAGE_DRIVER: s3
+    FILES_S3_REGION: us-east-1
+    FILES_S3_FORCE_PATH_STYLE: "true"
+    FILES_S3_BUCKET: gardenia-files
+    PLANTNET_PROJECT: all
+    PLANTNET_MIN_CONFIDENCE: "0.2"
+    SENTRY_ENVIRONMENT: develop
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Rolling strategy chosen deliberately: never take down the last healthy pod before
+  # the new one passes its readiness probe (matters while migrationsRun=true runs on boot).
+  strategy:
+    maxSurge: 1
+    maxUnavailable: 0
+
+  probes:
+    path: /api/health
+
+  ingress:
+    enabled: true
+    className: traefik
+    tls: true
+    clusterIssuer: letsencrypt-prod
+    # host: api.develop.gardenia.example.com   # set explicitly per environment
+
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 75
+
+# ---------------------------------------------------------------------------
+# Web (gardenia-web — Next.js standalone)
+# ---------------------------------------------------------------------------
+web:
+  image:
+    repository: sisqueslabs/gardenia-web
+    tag: alpha
+    pullPolicy: IfNotPresent
+  port: 3000
+  replicaCount: 1
+
+  # NEXT_PUBLIC_* are baked into the image at build time (see Dockerfile ARGs) — they are
+  # NOT set here. Only INTERNAL_API_URL varies at deploy time; it defaults to the in-cluster
+  # api Service, computed in templates/web/deployment.yaml.
+  env:
+    NODE_ENV: production
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 300m
+      memory: 384Mi
+
+  strategy:
+    maxSurge: 1
+    maxUnavailable: 0
+
+  ingress:
+    enabled: true
+    className: traefik
+    tls: true
+    clusterIssuer: letsencrypt-prod
+    # host: develop.gardenia.example.com   # set explicitly per environment
+
+  hpa:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 75
+
+# ---------------------------------------------------------------------------
+# Postgres (CloudNativePG Cluster) — requires the CloudNativePG operator installed
+# cluster-wide first, see ../../platform/cloudnative-pg
+# ---------------------------------------------------------------------------
+postgres:
+  enabled: true
+  instances: 1
+  storage:
+    size: 10Gi
+    # Independent of rustfs's — e.g. move just this to an iSCSI-backed StorageClass later
+    # without touching object storage. Defaults to the same NFS class for now.
+    storageClassName: nfs-csi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+# ---------------------------------------------------------------------------
+# RustFS (S3-compatible object storage, standalone mode)
+# ---------------------------------------------------------------------------
+rustfs:
+  enabled: true
+  image:
+    repository: rustfs/rustfs
+    tag: latest
+    pullPolicy: IfNotPresent
+  apiPort: 9000
+  consolePort: 9001
+
+  # Must exist in the release namespace before `helm install` — see
+  # k8s/charts/gardenia/secrets/rustfs-secret.example.yaml for the keys it must contain.
+  existingSecret: gardenia-rustfs-secrets
+
+  storage:
+    size: 20Gi
+    storageClassName: nfs-csi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
