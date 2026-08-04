@@ -1,0 +1,31 @@
+{{- if .Values.api.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "gardenia.api.serviceName" . }}
+  labels:
+    {{- include "gardenia.labels" . | nindent 4 }}
+  annotations:
+    {{- if .Values.api.ingress.tls }}
+    cert-manager.io/cluster-issuer: {{ .Values.api.ingress.clusterIssuer }}
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.api.ingress.className }}
+  {{- if .Values.api.ingress.tls }}
+  tls:
+    - hosts:
+        - {{ .Values.api.ingress.host }}
+      secretName: {{ include "gardenia.api.serviceName" . }}-tls
+  {{- end }}
+  rules:
+    - host: {{ .Values.api.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "gardenia.api.serviceName" . }}
+                port:
+                  number: {{ .Values.api.port }}
+{{- end }}

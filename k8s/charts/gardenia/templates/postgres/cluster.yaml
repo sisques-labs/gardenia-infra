@@ -1,0 +1,30 @@
+{{- if .Values.postgres.enabled }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "gardenia.postgres.clusterName" . }}
+  labels:
+    {{- include "gardenia.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgres.instances }}
+
+  storage:
+    size: {{ .Values.postgres.storage.size }}
+    storageClass: {{ .Values.postgres.storage.storageClassName }}
+
+  # No bootstrap.initdb.secret set on purpose: CloudNativePG auto-generates and
+  # manages "{{ include "gardenia.postgres.appSecretName" . }}" (username/password/host/port/dbname/uri
+  # keys) — the api Deployment reads DATABASE_USERNAME/DATABASE_PASSWORD straight from it,
+  # so there is nothing DB-credential-related to create manually.
+  bootstrap:
+    initdb:
+      database: gardenia_db
+      owner: gardenia
+
+  resources:
+    {{- toYaml .Values.postgres.resources | nindent 4 }}
+
+  postgresql:
+    parameters:
+      max_connections: "100"
+{{- end }}

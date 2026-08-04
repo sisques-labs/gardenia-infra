@@ -1,0 +1,19 @@
+Gardenia ({{ .Values.environment }}) deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Web:  https://{{ .Values.web.ingress.host }}
+{{- if .Values.api.ingress.enabled }}
+API:  https://{{ .Values.api.ingress.host }} (Swagger at /docs, GraphQL at /graphql, health at {{ .Values.api.probes.path }})
+{{- end }}
+
+Check rollout status:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "gardenia.api.serviceName" . }}
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "gardenia.web.serviceName" . }}
+{{- if .Values.postgres.enabled }}
+  kubectl -n {{ .Release.Namespace }} get cluster.postgresql.cnpg.io {{ include "gardenia.postgres.clusterName" . }}
+{{- end }}
+{{- if .Values.rustfs.enabled }}
+  kubectl -n {{ .Release.Namespace }} rollout status statefulset/{{ include "gardenia.rustfs.serviceName" . }}
+{{- end }}
+
+First time in this namespace? RustFS starts with no bucket — create "{{ .Values.api.env.FILES_S3_BUCKET | default "gardenia-files" }}"
+via the console (port-forward {{ include "gardenia.rustfs.serviceName" . }} 9001) before the api tries to use file uploads.

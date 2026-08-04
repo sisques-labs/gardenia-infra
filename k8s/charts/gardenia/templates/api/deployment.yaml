@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gardenia.api.serviceName" . }}
+  labels:
+    {{- include "gardenia.labels" . | nindent 4 }}
+    {{- include "gardenia.selectorLabels" (dict "root" . "component" "api") | nindent 4 }}
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.api.strategy.maxSurge }}
+      maxUnavailable: {{ .Values.api.strategy.maxUnavailable }}
+  selector:
+    matchLabels:
+      {{- include "gardenia.selectorLabels" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gardenia.labels" . | nindent 8 }}
+        {{- include "gardenia.selectorLabels" (dict "root" . "component" "api") | nindent 8 }}
+    spec:
+      containers:
+        - name: api
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.api.port }}
+          env:
+            - name: PORT
+              value: {{ .Values.api.port | quote }}
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: DATABASE_HOST
+              value: {{ include "gardenia.postgres.rwServiceName" . }}
+            - name: DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "gardenia.postgres.appSecretName" . }}
+                  key: username
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "gardenia.postgres.appSecretName" . }}
+                  key: password
+            {{- if .Values.rustfs.enabled }}
+            - name: FILES_S3_ENDPOINT
+              value: {{ printf "http://%s:%d" (include "gardenia.rustfs.serviceName" .) (int .Values.rustfs.apiPort) }}
+            - name: FILES_S3_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rustfs.existingSecret }}
+                  key: access-key
+            - name: FILES_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.rustfs.existingSecret }}
+                  key: secret-key
+            {{- end }}
+            {{- range $key, $value := .Values.api.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.api.existingSecret }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.api.probes.path }}
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.api.probes.path }}
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10

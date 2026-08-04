@@ -1,0 +1,29 @@
+environment: staging
+
+api:
+  image:
+    tag: beta
+  replicaCount: 1
+  env:
+    SENTRY_ENVIRONMENT: staging
+    QR_BASE_URL: https://staging.gardenia.example.com
+    FRONTEND_URL: https://staging.gardenia.example.com
+    CORS_ORIGINS: https://staging.gardenia.example.com
+  ingress:
+    host: api.staging.gardenia.example.com
+
+web:
+  image:
+    tag: beta
+  replicaCount: 1
+  ingress:
+    host: staging.gardenia.example.com
+
+postgres:
+  instances: 1
+  storage:
+    size: 10Gi
+
+rustfs:
+  storage:
+    size: 10Gi
