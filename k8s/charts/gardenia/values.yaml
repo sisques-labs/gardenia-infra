@@ -40,7 +40,6 @@ api:
     FILES_S3_BUCKET: gardenia-files
     PLANTNET_PROJECT: all
     PLANTNET_MIN_CONFIDENCE: "0.2"
-    SENTRY_ENVIRONMENT: develop
 
   resources:
     requests:
