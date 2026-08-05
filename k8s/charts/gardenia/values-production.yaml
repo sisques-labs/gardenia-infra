@@ -7,7 +7,6 @@ api:
     tag: "1.0.0"
   replicaCount: 2
   env:
-    SENTRY_ENVIRONMENT: production
     QR_BASE_URL: https://gardenia.example.com
     FRONTEND_URL: https://gardenia.example.com
     CORS_ORIGINS: https://gardenia.example.com

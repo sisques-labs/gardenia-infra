@@ -6,7 +6,6 @@ api:
   replicaCount: 1
   env:
     LOG_LEVEL: debug
-    SENTRY_ENVIRONMENT: develop
     QR_BASE_URL: https://develop.gardenia.example.com
     FRONTEND_URL: https://develop.gardenia.example.com
     CORS_ORIGINS: https://develop.gardenia.example.com

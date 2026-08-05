@@ -5,7 +5,6 @@ api:
     tag: beta
   replicaCount: 1
   env:
-    SENTRY_ENVIRONMENT: staging
     QR_BASE_URL: https://staging.gardenia.example.com
     FRONTEND_URL: https://staging.gardenia.example.com
     CORS_ORIGINS: https://staging.gardenia.example.com
